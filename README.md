@@ -1,5 +1,7 @@
 # Conformia
 
+[![CI](https://github.com/LucasOlimpio2314/Conformia/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasOlimpio2314/Conformia/actions/workflows/ci.yml)
+
 Plataforma de gestão de riscos de segurança da informação baseada na **ISO/IEC 27001:2022**: inventário de ativos, registro de riscos, plano de ação, aceite formal do risco e avisos, com rastreabilidade para auditoria.
 
 O sistema tem uma **versão web** para os cadastros e o dia a dia completo e um **app Android** para o acompanhamento em campo: minhas ações, consulta de riscos, aceite formal e avisos com notificação.
@@ -49,7 +51,7 @@ Vídeo navegando pelo app: [docs/img/mobile-demo.mp4](docs/img/mobile-demo.mp4)
 | Banco | PostgreSQL + Flyway (migrations versionadas) |
 | App | Flutter (Dart), Riverpod, Dio, WorkManager, flutter_local_notifications |
 | Testes | JUnit 5, Mockito, AssertJ, `@SpringBootTest`; `flutter test` |
-| Build | Maven (wrapper `mvnw`) e Gradle (Android) |
+| Build e CI | Maven (wrapper `mvnw`), Gradle (Android), Docker Compose, GitHub Actions |
 
 ## Arquitetura
 
@@ -77,6 +79,19 @@ Conformia/
 ```
 
 ## Como rodar
+
+### Com Docker (mais rápido)
+
+**Pré-requisito:** Docker. Sobe o PostgreSQL (já com o usuário da aplicação e os bancos `conformia` e `conformia_test`) e o servidor:
+
+```bash
+cp server/.env.example server/.env   # preencha DB_USER, DB_PASS e os dados do usuário inicial
+docker compose up --build
+```
+
+Acesse `http://localhost:8080`. Para usar só o banco e rodar o servidor pela IDE: `docker compose up db`.
+
+### Sem Docker
 
 **Pré-requisitos:** Java 21, PostgreSQL, Flutter e Android Studio (para o emulador).
 
@@ -113,9 +128,23 @@ cd server && ./mvnw verify   # unitários (*Test) e integração (*IT, banco con
 cd mobile && flutter test    # unitários do app
 ```
 
+A cada push e PR, o **GitHub Actions** roda `mvnw verify` com um PostgreSQL de serviço, `flutter analyze` + `flutter test` e o build da imagem Docker.
+
 Os testes seguem o padrão **AAA** (Arrange, Act, Assert). Os unitários testam os `service/` com Mockito, sem subir o Spring; os de integração sobem a aplicação e chamam as URLs da web e da API.
 
 ## Documentação
 
 - Contrato da API do app: [docs/api](docs/api)
 - Detalhes do app mobile: [mobile/README.md](mobile/README.md)
+
+## English summary
+
+**Conformia** is an information-security risk management platform based on **ISO/IEC 27001:2022**: asset inventory, risk register (5×5 likelihood × impact matrix), treatment plans, formal risk acceptance with 12-month validity and automatic invalidation when the risk changes, and notifications — with a full audit trail (nothing is hard-deleted).
+
+- **Web** (Spring MVC + Thymeleaf) for day-to-day management and an **Android app** (Flutter) for field follow-up, both backed by the **same service layer** (web controllers and `/api/**` REST controllers delegate to one set of business rules).
+- **Stack:** Java 21, Spring Boot 4, Spring Security (role-based access: Manager / Analyst / Auditor), Spring Data JPA, PostgreSQL, Flyway, Flutter, Riverpod.
+- **Quality:** unit tests (JUnit 5, Mockito, AssertJ) and integration tests (`@SpringBootTest` against PostgreSQL), CI on GitHub Actions, Docker Compose for local setup.
+- Run it: `cp server/.env.example server/.env`, fill it in, then `docker compose up --build` and open `http://localhost:8080`.
+
+> Academic project (UNINOVE capstone).
+

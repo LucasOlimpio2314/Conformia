@@ -1,0 +1,36 @@
+# Sobe o PostgreSQL e o servidor com um comando:
+#   cp server/.env.example server/.env   (preencha DB_USER, DB_PASS e ADMIN_*)
+#   docker compose up --build
+# Web em http://localhost:8080. Para rodar só o banco: docker compose up db
+services:
+  db:
+    image: postgres:17
+    env_file: server/.env
+    environment:
+      # Superusuário só do container; a aplicação usa DB_USER (criado em docker/postgres)
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build: ./server
+    env_file: server/.env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/conformia
+      SPRING_THYMELEAF_CACHE: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -11,6 +11,14 @@
 
 ## Histórico
 
+### 2026-12-07 — CI e Docker
+- Branch `chore/ci-docker`. Sem dependência nova no `pom.xml`.
+- `.github/workflows/ci.yml`: job `server` (`mvnw verify` com PostgreSQL 17 de serviço; role `conformia_app`, banco `conformia_test`, credenciais descartáveis só do CI), job `mobile` (`flutter analyze` + `flutter test`) e job `docker` (build da imagem).
+- `server/Dockerfile` multi-stage (Temurin 21 JDK → JRE, roda sem root) + `server/.dockerignore`.
+- `docker-compose.yml`: `db` (Postgres 17; `docker/postgres/01-cria-bancos.sh` cria `DB_USER` sem superuser e os bancos `conformia`/`conformia_test` na 1ª subida) e `server` (lê `server/.env`, `SPRING_DATASOURCE_URL` apontando para `db`).
+- README: badge de CI, seção "Com Docker" e resumo em inglês.
+- Pendências sugeridas (precisam de OK por serem dependência nova): springdoc-openapi (Swagger) e Testcontainers nos `*IT`.
+
 ### 2026-11-12 — App mobile (Flutter)
 - **Emulador leve** `Conformia_Leve`: imagem `system-images;android-34;default;x86_64` (AOSP **sem apps do Google**), 720×1280, densidade 320, 2 GB, 2 núcleos, GPU host, animações desligadas. A imagem `google_apis` travava ("System UI isn't responding", carga 14,9) por causa do Play Services/Gboard no CPU fraco (i5-7200U).
 - `sdkmanager.bat` (cmdline-tools) quebra pacotes com `;` — instalar pelo PowerShell com aspas duplas dentro de simples: `& $sdkm '"ndk;28.2.13676358"'`. O Gradle tenta instalar o NDK sozinho e falha pelo mesmo motivo.
